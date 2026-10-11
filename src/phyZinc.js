@@ -60,6 +60,8 @@ const PhyZinc = function () {
   // null until the mouse first moves over it. Used by shootSphere().
   let lastPointer = null;
   let keyDownListener = null;
+  // Called by dispose(), e.g. to remove DOM overlays a demo added.
+  const disposeCallbacks = [];
 
   this.setGravity = (g) => {
     gravity = g;
@@ -830,6 +832,13 @@ const PhyZinc = function () {
     window.addEventListener('keydown', keyDownListener);
   };
 
+  // Calls callback() once when this instance is disposed.
+  this.addDisposeCallback = (callback) => {
+    if (callback && typeof callback === 'function') {
+      disposeCallbacks.push(callback);
+    }
+  };
+
   this.pause = (flag) => {
     paused = flag;
   };
@@ -884,6 +893,8 @@ const PhyZinc = function () {
   };
 
   this.dispose = () => {
+    disposeCallbacks.forEach((callback) => callback());
+    disposeCallbacks.length = 0;
     objects.forEach((object) => {
       delete object.worldCollider;
       delete object.hullPlanes;
