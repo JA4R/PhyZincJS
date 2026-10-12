@@ -17,6 +17,9 @@ const DEFAULT_DEMO = 'cloth-collision';
 const defaultToggleValues = (demo: Demo) =>
   Object.fromEntries((demo.toggles ?? []).map((t) => [t.key, t.defaultChecked]));
 
+const defaultSelectValues = (demo: Demo) =>
+  Object.fromEntries((demo.selects ?? []).map((s) => [s.key, s.defaultValue]));
+
 const App = () => {
   const sceneRef = React.useRef<SceneHandle>(null);
   const [demoKey, setDemoKey] = React.useState(DEFAULT_DEMO);
@@ -29,6 +32,8 @@ const App = () => {
   // Current values of the selected demo's own toggles (e.g. wind), by key.
   // Kept across Restart; reset to the defaults when switching demo.
   const [toggleValues, setToggleValues] = React.useState(() => defaultToggleValues(demo));
+  // Same for the demo's own dropdowns (e.g. solver effort).
+  const [selectValues, setSelectValues] = React.useState(() => defaultSelectValues(demo));
   // Whether the demo's hint has been dismissed. Kept across Restart (the user
   // has already learnt the control); reset when switching demo.
   const [hintDismissed, setHintDismissed] = React.useState(false);
@@ -55,7 +60,9 @@ const App = () => {
   const handleDemoChange = (value: string) => {
     setDemoKey(value);
     setHintDismissed(false);
-    setToggleValues(defaultToggleValues(DEMOS.find((d) => d.key === value) ?? DEMOS[0]));
+    const next = DEMOS.find((d) => d.key === value) ?? DEMOS[0];
+    setToggleValues(defaultToggleValues(next));
+    setSelectValues(defaultSelectValues(next));
     setPaused(true);
     setFrameRate(null);
   };
@@ -78,6 +85,14 @@ const App = () => {
             options: DEMOS.map((d) => ({ value: d.key, label: d.label })),
             onChange: handleDemoChange,
           },
+          ...(demo.selects ?? []).map((select) => ({
+            key: select.key,
+            label: select.label,
+            value: selectValues[select.key] ?? select.defaultValue,
+            options: select.options,
+            onChange: (value: string) =>
+              setSelectValues((prev) => ({ ...prev, [select.key]: value })),
+          })),
         ]}
         fields={[
           {
@@ -122,6 +137,8 @@ const App = () => {
         onFrameRate={setFrameRate}
         toggles={demo.toggles}
         toggleValues={toggleValues}
+        selects={demo.selects}
+        selectValues={selectValues}
         onDismissHint={() => setHintDismissed(true)}
       />
       {showFrameRate && <FrameRateDisplay framesPerSecond={frameRate} />}

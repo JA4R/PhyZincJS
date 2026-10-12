@@ -1,6 +1,6 @@
 import { useImperativeHandle, forwardRef, useRef, useEffect } from 'react';
 import Box from '@mui/material/Box';
-import type { DemoToggle, DemoEvents } from './demos/index.js';
+import type { DemoToggle, DemoSelect, DemoEvents } from './demos/index.js';
 
 type Props = {
   // A demo's start function (see demos/index.js); resolves to its PhyZinc.
@@ -14,6 +14,9 @@ type Props = {
   // to each new instance and again whenever the values change.
   toggles?: DemoToggle[];
   toggleValues?: Record<string, boolean>;
+  // Same for the demo's dropdowns (by select key).
+  selects?: DemoSelect[];
+  selectValues?: Record<string, string>;
   // Called when the demo dismisses its hint (see DemoEvents).
   onDismissHint?: () => void;
 };
@@ -38,6 +41,8 @@ const Scene = forwardRef<SceneHandle, Props>(
       onFrameRate,
       toggles = [],
       toggleValues = {},
+      selects = [],
+      selectValues = {},
       onDismissHint,
     },
     ref,
@@ -58,6 +63,10 @@ const Scene = forwardRef<SceneHandle, Props>(
     togglesRef.current = toggles;
     const toggleValuesRef = useRef(toggleValues);
     toggleValuesRef.current = toggleValues;
+    const selectsRef = useRef(selects);
+    selectsRef.current = selects;
+    const selectValuesRef = useRef(selectValues);
+    selectValuesRef.current = selectValues;
     const onDismissHintRef = useRef(onDismissHint);
     onDismissHintRef.current = onDismissHint;
     // Read through the ref, so the demo always reaches the latest callback.
@@ -66,6 +75,12 @@ const Scene = forwardRef<SceneHandle, Props>(
     const applyToggles = (phyZinc: any) => {
       togglesRef.current.forEach((toggle) =>
         toggle.apply(phyZinc, toggleValuesRef.current[toggle.key] ?? toggle.defaultChecked),
+      );
+    };
+
+    const applySelects = (phyZinc: any) => {
+      selectsRef.current.forEach((select) =>
+        select.apply(phyZinc, selectValuesRef.current[select.key] ?? select.defaultValue),
       );
     };
 
@@ -88,6 +103,7 @@ const Scene = forwardRef<SceneHandle, Props>(
       phyZinc.addFrameRateCallback((rate: number) => onFrameRateRef.current?.(rate));
       phyZinc.setFrameRateCounterEnabled(showFrameRateRef.current);
       applyToggles(phyZinc);
+      applySelects(phyZinc);
     };
 
     // Toggling the counter on the current instance without restarting it.
@@ -99,6 +115,10 @@ const Scene = forwardRef<SceneHandle, Props>(
     useEffect(() => {
       if (phyZincRef.current) applyToggles(phyZincRef.current);
     }, [toggleValues]);
+
+    useEffect(() => {
+      if (phyZincRef.current) applySelects(phyZincRef.current);
+    }, [selectValues]);
 
     useImperativeHandle(ref, () => ({
       restart: (newGravity?: number) => {

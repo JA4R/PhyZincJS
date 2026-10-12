@@ -5,6 +5,16 @@ export type DemoToggle = {
   apply: (phyZinc: any, checked: boolean) => void;
 };
 
+// A demo-specific dropdown; apply(phyZinc, value) runs once the scene starts
+// and on every change.
+export type DemoSelect = {
+  key: string;
+  label: string;
+  options: { value: string; label: string }[];
+  defaultValue: string;
+  apply: (phyZinc: any, value: string) => void;
+};
+
 // Lets a running demo notify the UI.
 export type DemoEvents = {
   // Fades out the demo's hint, e.g. once the user has done what it says.
@@ -16,6 +26,7 @@ export type Demo = {
   label: string;
   start: (mount: HTMLElement, gravity: number, events: DemoEvents) => Promise<any>;
   toggles?: DemoToggle[];
+  selects?: DemoSelect[];
   // Message shown at the bottom of the scene until the demo dismisses it.
   hint?: string;
 };
