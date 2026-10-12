@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 // Base class for simulated (non-Rapier) deformable objects, such as a
 // ClothPatch, that PhyZinc steps alongside the rigid-body world. Register one
 // with PhyZinc.addDeformable(); PhyZinc then, every unpaused frame after the

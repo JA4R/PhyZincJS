@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 export type DemoToggle = {
   key: string;
   label: string;

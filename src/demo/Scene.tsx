@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2024-2026 Alan Wu
+
 import { useImperativeHandle, forwardRef, useRef, useEffect } from 'react';
 import Box from '@mui/material/Box';
 import type { DemoToggle, DemoSelect, DemoEvents } from './demos/index.js';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2024-2026 Alan Wu
+
 import { getRapier } from './physics/rapier';
 import Zinc from 'zincjs';
 import { Deformable } from './physics/deformable.js';

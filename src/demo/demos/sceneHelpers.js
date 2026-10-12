@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 import { PhysicsOptions, JointOptions } from '../../phyZinc.js';
 
 // Rigid-body ragdoll: the dummy_body.glb parts get convex-hull colliders and

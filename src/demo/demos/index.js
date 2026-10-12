@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 import { startRagdollScene } from './ragdoll.js';
 import { setWireframe, setElementEdges } from './femHelpers.js';
 import { startWindClothScene, setWindEnabled } from './windCloth.js';
