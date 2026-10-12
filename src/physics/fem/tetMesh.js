@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 // Linear tetrahedral mesh utilities (CPU, no three.js dependency): shape
 // function gradients, boundary extraction, lumped masses, explicit time step
 // limits and the FE diffusion operator used by the monodomain model.

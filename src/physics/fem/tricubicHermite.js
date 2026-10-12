@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 // Tricubic Hermite finite elements for the LV wall (CPU, no three.js
 // dependency): basis tabulation, Gauss quadrature, the mesh with shared
 // nodal derivatives and a collapsed apex, and f64 reference implementations

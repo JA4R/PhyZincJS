@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 // Small text box (bottom right of the scene) for live solver read-outs.
 export const createStatusOverlay = (mount) => {
   const box = document.createElement('div');

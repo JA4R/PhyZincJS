@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 // Idealised left ventricle (LV) in prolate spheroidal coordinates, the
 // classic truncated-ellipsoid benchmark geometry (CPU, no three.js
 // dependency). Units: mm. The long axis is the z axis with the apex pointing

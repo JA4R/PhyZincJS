@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 import Zinc from 'zincjs';
 import { PhyZinc } from '../../phyZinc.js';
 import { HermiteSurface, HermiteSurfaceOptions } from '../../physics/fem/hermiteSurface.js';

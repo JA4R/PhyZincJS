@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 import { baseZ, LV_GEOMETRY } from '../../physics/fem/leftVentricle.js';
 
 // Shared setup for the FEM heart demos. Model units are mm, with the LV long

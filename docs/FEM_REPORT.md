@@ -545,6 +545,12 @@ On this evidence, PhyZincJS appears to be the first public browser GPU solver to
 
 ---
 
+## Licence and AI assistance
+
+Copyright (C) 2026 Alan Wu. The code is licensed under GPL-3.0-or-later (see the repository's `LICENSE`).
+
+The FEM code, its tests and this report were developed with the help of an AI coding assistant (Anthropic's Claude, through Claude Code), working under the author's direction. The results reported here come from the verification in Section 7: double-precision CPU reference implementations, GPU-versus-CPU comparisons and unit tests.
+
 ## Appendix A: key parameters
 
 | Group                  | Parameter                               | Value                                                                |

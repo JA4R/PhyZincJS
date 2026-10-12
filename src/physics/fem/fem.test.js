@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 import { describe, expect, it } from 'vitest';
 import { bicubicWeights, evaluateBicubic, hermiteBasis } from './hermite.js';
 import { boundaryFaces, diffusionOperator, tetGradients } from './tetMesh.js';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 // Small canvas overlay (bottom right of the scene) plotting a pressure-volume
 // loop from samples { time (ms), volume (mL), pressure (mmHg) } and the
 // latest values as text. Keeps the samples of the last `historyMs`.

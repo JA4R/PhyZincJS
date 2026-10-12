@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 import { describe, expect, it } from 'vitest';
 import { HeartbeatClock, beatActivation, systoleDuration } from './leftVentricle.js';
 

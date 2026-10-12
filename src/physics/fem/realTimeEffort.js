@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 // Picks how much solver work to do per frame so that a simulation whose
 // physiological time step equals the wall-clock frame interval (i.e. runs in
 // real time) does as much work as it can without lowering the frame rate.

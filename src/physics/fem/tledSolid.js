@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 import Zinc from 'zincjs';
 import { Deformable } from '../deformable.js';
 import { lumpedMasses, contributionCSR } from './tetMesh.js';

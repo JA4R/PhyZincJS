@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Alan Wu
+
 // Cubic Hermite basis functions and bicubic Hermite surface helpers (CPU,
 // no three.js dependency, so they can be unit tested in Node).
 //
