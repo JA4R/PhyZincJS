@@ -3,9 +3,10 @@
 
 import Zinc from 'zincjs';
 import { Deformable } from '../deformable.js';
-import { lumpedMasses, contributionCSR } from './tetMesh.js';
+import { lumpedMasses, contributionCSR, pairBoundaryTriangles } from './tetMesh.js';
 import { sequentialColor } from './colorMaps.js';
 import { compressibleFirstPiola } from './materialTSL.js';
+import { createRibbonMesh, writeRibbon } from './fibreRibbons.js';
 const THREE = Zinc.THREE;
 const {
   Fn,
@@ -18,6 +19,7 @@ const {
   int,
   If,
   Loop,
+  select,
   atomicAdd,
   atomicLoad,
   atomicStore,
@@ -313,6 +315,48 @@ class TLEDSolid extends Deformable {
     // The placeholder geometry's bounds don't follow the GPU positions.
     renderMesh.frustumCulled = false;
 
+    // Fibre ribbons on the endo- and epicardium, one per surface quad: the
+    // boundary triangles are paired across their shared diagonal, and each
+    // ribbon shows the first triangle's tet's F·f0 (constant over a linear
+    // tet) at the quad centre, in that triangle's plane, lifted outward (face
+    // normals point out of the wall).
+    const ribbonQuads = pairBoundaryTriangles(
+      mesh.positions,
+      mesh.boundary.filter(({ surface }) => surface === 'endo' || surface === 'epi'),
+    );
+    const ribbons = createRibbonMesh(ribbonQuads.length);
+    renderMesh.add(ribbons.mesh);
+    const ribbonQuadData = attributeArray(Math.max(ribbonQuads.length, 1) * 5, 'int');
+    ribbonQuadData.value.array.set(ribbonQuads.flatMap(({ nodes, tet }) => [...nodes, tet]));
+    const ribbonKernel = Fn(() => {
+      const r = instanceIndex.toInt();
+      const base = r.mul(int(5));
+      const nodes = [0, 1, 2, 3].map((k) => ribbonQuadData.element(base.add(int(k))).toVar());
+      const [x0, x1, x2, x3] = nodes.map((n) => nodePosition(n).toVar());
+      const tet = ribbonQuadData.element(base.add(int(4))).toVar();
+      const tetBase = tet.mul(int(4));
+      const x = [0, 1, 2, 3].map((a) =>
+        nodePosition(tetNodes.element(tetBase.add(int(a)))).toVar(),
+      );
+      const g = [0, 1, 2, 3].map((a) => tetGradients.element(tetBase.add(int(a))).toVar());
+      // F = Σ_a x_a ⊗ ∂N_a/∂X, so F·f0 = Σ_a x_a (∂N_a/∂X · f0).
+      const f0 = tetFibres.element(tet).xyz.toVar();
+      const fibre = x
+        .map((xa, a) => xa.mul(g[a].xyz.dot(f0)))
+        .reduce((sum, term) => sum.add(term))
+        .toVar();
+      const normal = x1.sub(x0).cross(x2.sub(x0)).toVar();
+      const unitNormal = normal.div(normal.length().max(1e-12));
+      const inPlane = fibre.sub(unitNormal.mul(unitNormal.dot(fibre)));
+      // An unpaired triangle repeats its last node; use its own centroid.
+      const centroid = select(
+        nodes[3].equal(nodes[2]),
+        x0.add(x1).add(x2).div(3),
+        x0.add(x1).add(x2).add(x3).div(4),
+      );
+      writeRibbon(ribbons, r, centroid, inPlane, fibre.length(), normal, 1);
+    })().compute(Math.max(ribbonQuads.length, 1));
+
     this.mesh = renderMesh;
     this.geometry = geometry;
     this.material = material;
@@ -323,6 +367,8 @@ class TLEDSolid extends Deformable {
     this.scaledTetCount = scaledTetCount;
     this.frameNodes = frameNodes;
     this.renderKernel = renderKernel;
+    this.ribbons = ribbons;
+    this.ribbonKernel = ribbonKernel;
     this.time = 0;
     this.buffers = { position, restPosition, velocity, forces, cavityState };
     this.uniforms = {
@@ -352,6 +398,7 @@ class TLEDSolid extends Deformable {
   step() {
     this.beforeFrame();
     this.renderer.getThreeJSRenderer().compute(this.frameNodes);
+    if (this.ribbons.isVisible()) this.renderer.getThreeJSRenderer().compute(this.ribbonKernel);
     this.time += this.getFrameTime();
   }
 
@@ -365,6 +412,13 @@ class TLEDSolid extends Deformable {
   setWireframe(enabled) {
     this.material.wireframe = enabled;
     this.material.needsUpdate = true;
+  }
+
+  // Shows short ribbons along the current fibre direction on the endo- and
+  // epicardium, coloured by fibre stretch. Updated each frame while shown.
+  setFibreRibbons(enabled) {
+    this.ribbons.setVisible(enabled);
+    if (enabled) this.renderer.getThreeJSRenderer().compute(this.ribbonKernel);
   }
 
   // Cavity pressure (kPa) used when no cavityPressure option was given.
@@ -393,6 +447,7 @@ class TLEDSolid extends Deformable {
   dispose() {
     this.geometry.dispose();
     this.material.dispose();
+    this.ribbons.dispose();
   }
 }
 

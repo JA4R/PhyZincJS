@@ -16,6 +16,11 @@ export const setElementEdges = (phyZinc, enabled) => {
   phyZinc.getDeformables().forEach((deformable) => deformable.setElementEdges?.(enabled));
 };
 
+// Toggle apply function: ribbons along the fibre direction.
+export const setFibreRibbons = (phyZinc, enabled) => {
+  phyZinc.getDeformables().forEach((deformable) => deformable.setFibreRibbons?.(enabled));
+};
+
 // Looks at the LV from the side (-y), slightly above the base. The clip
 // planes are set explicitly: Zinc's defaults suit metre-scale scenes.
 export const setLVCamera = (scene) => {

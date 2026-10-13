@@ -61,8 +61,8 @@ const TET_FACES = [
 ];
 
 // Faces used by exactly one tet, oriented so their normal (b - a) × (c - a)
-// points out of the mesh. Returns an array of [a, b, c].
-const boundaryFaces = (positions, tets) => {
+// points out of the mesh. Returns an array of { face: [a, b, c], tet }.
+const boundaryFacesWithTets = (positions, tets) => {
   const faces = new Map();
   for (let e = 0; e < tets.length / 4; e++) {
     for (const [i, j, k, opposite] of TET_FACES) {
@@ -71,15 +71,57 @@ const boundaryFaces = (positions, tets) => {
       if (faces.has(key)) {
         faces.delete(key);
       } else {
-        faces.set(key, { face, opposite: tets[4 * e + opposite] });
+        faces.set(key, { face, opposite: tets[4 * e + opposite], tet: e });
       }
     }
   }
-  return [...faces.values()].map(({ face, opposite }) => {
+  return [...faces.values()].map(({ face, opposite, tet }) => {
     const [a, b, c] = face;
     const outward = signedTetVolume(positions, a, b, c, opposite) < 0;
-    return outward ? face : [a, c, b];
+    return { face: outward ? face : [a, c, b], tet };
   });
+};
+
+// As boundaryFacesWithTets, returning just the faces [a, b, c].
+const boundaryFaces = (positions, tets) =>
+  boundaryFacesWithTets(positions, tets).map(({ face }) => face);
+
+// Pairs boundary triangles ({ face, tet }) that share their longest edge,
+// which on a structured mesh is the diagonal of a quad, so each quad can be
+// drawn once. Returns [{ nodes: [a, b, c, d], tet }]: the first triangle's
+// nodes, then the paired triangle's opposite node (d = c when a triangle has
+// no partner, e.g. in the collapsed apex fan), and the first triangle's tet.
+const pairBoundaryTriangles = (positions, triangles) => {
+  const edgeKey = (p, q) => (p < q ? `${p},${q}` : `${q},${p}`);
+  const longest = triangles.map(({ face }) => {
+    let best = null;
+    for (let k = 0; k < 3; k++) {
+      const p = face[k];
+      const q = face[(k + 1) % 3];
+      const d = sub(point(positions, p), point(positions, q));
+      const lengthSq = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+      if (!best || lengthSq > best.lengthSq) {
+        best = { key: edgeKey(p, q), lengthSq, opposite: face[(k + 2) % 3] };
+      }
+    }
+    return best;
+  });
+  const byEdge = new Map();
+  longest.forEach(({ key }, t) => byEdge.set(key, [...(byEdge.get(key) ?? []), t]));
+  const used = new Uint8Array(triangles.length);
+  const quads = [];
+  triangles.forEach(({ face, tet }, t) => {
+    if (used[t]) return;
+    used[t] = 1;
+    const partner = byEdge.get(longest[t].key).find((u) => u !== t && !used[u]);
+    if (partner === undefined) {
+      quads.push({ nodes: [...face, face[2]], tet });
+      return;
+    }
+    used[partner] = 1;
+    quads.push({ nodes: [...face, longest[partner].opposite], tet });
+  });
+  return quads;
 };
 
 // Smallest altitude of a tet: the length that limits its explicit time step.
@@ -198,6 +240,8 @@ export {
   signedTetVolume,
   tetGradients,
   boundaryFaces,
+  boundaryFacesWithTets,
+  pairBoundaryTriangles,
   minAltitude,
   lumpedMasses,
   contributionCSR,

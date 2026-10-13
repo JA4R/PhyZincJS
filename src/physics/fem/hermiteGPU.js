@@ -5,6 +5,8 @@ import Zinc from 'zincjs';
 import { LOCAL_DOFS, tricubicWeights } from './tricubicHermite.js';
 import { sequentialColor } from './colorMaps.js';
 import { createElementEdges, createPatchMask, offsetBehindLines } from './elementEdges.js';
+import { createRibbonMesh, writeRibbon } from './fibreRibbons.js';
+import { hermiteVolumeFibreSamples } from './fibreSamples.js';
 const THREE = Zinc.THREE;
 const {
   Fn,
@@ -117,8 +119,12 @@ const PATCH_TYPES = [
 // Smooth rendering of the Hermite solution: every patch tessellated with
 // `samples` intervals per edge, evaluated on the GPU from the DOF buffer each
 // frame, coloured by displacement magnitude from `reference` (vec4 DOFs).
-// Returns { mesh: THREE.Mesh, kernel, patches, setPatchVisibility(fn),
-// setWireframe(enabled), setElementEdges(enabled),
+// Also builds fibre ribbons on the endo- and epicardial patches (hidden until
+// setFibreRibbons(true); ribbonKernel updates them and is only worth
+// dispatching while they are shown).
+// Returns { mesh: THREE.Mesh, kernel, ribbonKernel, patches,
+// setPatchVisibility(fn), setWireframe(enabled), setElementEdges(enabled),
+// setFibreRibbons(enabled), fibreRibbonsVisible(),
 // colourRange uniform, dispose }.
 const createSurfaceRenderer = (mesh, buffers, dofs, reference, samples, colourRange) => {
   const patches = [];
@@ -214,17 +220,43 @@ const createSurfaceRenderer = (mesh, buffers, dofs, reference, samples, colourRa
   const edges = createElementEdges(renderPosition, patches.length, samples);
   renderMesh.add(edges.lines);
 
+  // Fibre ribbons: d = Σ_j c_j ∂x/∂ξ_j is exactly F·f0 (see fibreSamples.js).
+  const fibre = hermiteVolumeFibreSamples(mesh, patches);
+  const ribbons = createRibbonMesh(fibre.count, fibre.patch);
+  renderMesh.add(ribbons.mesh);
+  const ribbonData = intBuffer(fibre.data);
+  const ribbonTable = vec4Buffer(fibre.table.length / 4, fibre.table, 4);
+  const ribbonCoefficients = vec4Buffer(fibre.count, fibre.coefficients, 4);
+  const ribbonKernel = Fn(() => {
+    const r = instanceIndex.toInt();
+    const e = ribbonData.element(r.mul(int(2))).toVar();
+    const point = ribbonData.element(r.mul(int(2)).add(int(1)));
+    const [x, d1, d2, d3] = interpolateElement(
+      buffers.elementDofs,
+      dofs,
+      ribbonTable,
+      e,
+      point.mul(int(LOCAL_DOFS)),
+      ['x', 'y', 'z', 'w'],
+    );
+    const c = ribbonCoefficients.element(r).toVar();
+    const fibreNow = d1.mul(c.x).add(d2.mul(c.y)).add(d3.mul(c.z)).toVar();
+    writeRibbon(ribbons, r, x, fibreNow, fibreNow.length(), d1.cross(d2), c.w);
+  })().compute(fibre.count);
+
   // Shows only the patches for which visible({ e, type, i, j }) is true
   // (type 0 endo, 1 epi, 2 base; i around, j apex to base).
   const setPatchVisibility = (visible) => {
     maskPatches((p) => visible(patches[p]));
     edges.setPatchVisibility((p) => visible(patches[p]));
+    ribbons.setPatchVisibility((p) => visible(patches[p]));
   };
   setPatchVisibility(() => true);
 
   return {
     mesh: renderMesh,
     kernel,
+    ribbonKernel,
     patches,
     setPatchVisibility,
     setWireframe: (enabled) => {
@@ -232,11 +264,14 @@ const createSurfaceRenderer = (mesh, buffers, dofs, reference, samples, colourRa
       material.needsUpdate = true;
     },
     setElementEdges: edges.setVisible,
+    setFibreRibbons: ribbons.setVisible,
+    fibreRibbonsVisible: ribbons.isVisible,
     colourRange: colourRangeU,
     dispose: () => {
       geometry.dispose();
       material.dispose();
       edges.dispose();
+      ribbons.dispose();
     },
   };
 };

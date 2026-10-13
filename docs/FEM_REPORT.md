@@ -430,6 +430,7 @@ With both fixed, the reference $K$ is symmetric to 10⁻⁶ relative and positiv
 - _Cut-away_: hides a window of patches with a per-vertex visibility attribute that collapses a hidden patch's vertices to one point. The surface keeps a single material, because Zinc disposes a mesh's material as one object.
 - _Wireframe_: three.js's built-in wireframe mode on the material.
 - _Element edges_: the ξ = 0/1 curves, drawn cmgui-style as line segments that index into the **same** GPU vertex buffer. They need no extra computation and follow the surface exactly. The solid surface is given a small depth offset so the lines stay visible on top.
+- _Fibre ribbons_: short ribbons along the current fibre direction on the endocardium and epicardium, coloured by fibre stretch $\lvert\mathbf F\mathbf f_0\rvert$ (blue shortening, red lengthening). For Hermite meshes each sample point stores $\mathbf c = (\partial\boldsymbol\xi/\partial\mathbf X)\,\mathbf f_0$, so the GPU gets $\mathbf F\mathbf f_0 = \sum_j c_j\,\partial\mathbf x/\partial\xi_j$ exactly from the current derivatives. FEM 1's surfaces use a tangent-plane fit $\mathbf f_0 \approx a\mathbf X_{,1} + b\mathbf X_{,2}$. For tets, the boundary triangles are paired into quads and each ribbon uses its tet's $\mathbf F\mathbf f_0$. Endocardial ribbons on the Hermite surfaces are lifted into the wall, so they show through the cut-away.
 
 ### 5.2 Tet surfaces (FEM 2 and 3)
 

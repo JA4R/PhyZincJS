@@ -289,6 +289,9 @@ class HermiteExplicitSolid extends Deformable {
   step() {
     this.beforeFrame();
     this.renderer.getThreeJSRenderer().compute(this.frameNodes);
+    if (this.surface.fibreRibbonsVisible()) {
+      this.renderer.getThreeJSRenderer().compute(this.surface.ribbonKernel);
+    }
     this.time += this.getFrameTime();
   }
 
@@ -314,6 +317,13 @@ class HermiteExplicitSolid extends Deformable {
   // Draws the element boundaries (ξ = 0 / 1 curves) over the surface.
   setElementEdges(enabled) {
     this.surface.setElementEdges(enabled);
+  }
+
+  // Shows short ribbons along the current fibre direction on the endo- and
+  // epicardium, coloured by fibre stretch. Updated each frame while shown.
+  setFibreRibbons(enabled) {
+    this.surface.setFibreRibbons(enabled);
+    if (enabled) this.renderer.getThreeJSRenderer().compute(this.surface.ribbonKernel);
   }
 
   // Resolves to { volume (mm³), pressure (kPa) } from the GPU, or null

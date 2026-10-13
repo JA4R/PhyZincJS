@@ -6,6 +6,7 @@ import { Deformable } from '../deformable.js';
 import { BICUBIC_PARAMETER_COUNT, bicubicWeights } from './hermite.js';
 import { divergingColor } from './colorMaps.js';
 import { createElementEdges, createPatchMask, offsetBehindLines } from './elementEdges.js';
+import { createRibbonMesh, writeRibbon } from './fibreRibbons.js';
 const THREE = Zinc.THREE;
 const {
   Fn,
@@ -44,6 +45,8 @@ const {
 //   strainRange: |E| shown at full colour (default 0.25).
 //   colours: optional [r, g, b] (0..1) per element, used when colourMode is
 //     'none'; defaults to a flat tissue colour.
+//   fibreSamples: optional result of bicubicFibreSamples (fibreSamples.js);
+//     enables fibre ribbons (setFibreRibbons).
 const HermiteSurfaceOptions = function (
   elementCount,
   keyframes,
@@ -51,6 +54,7 @@ const HermiteSurfaceOptions = function (
   samples,
   strainRange,
   colours,
+  fibreSamples,
 ) {
   return {
     elementCount,
@@ -59,6 +63,7 @@ const HermiteSurfaceOptions = function (
     samples: samples ?? 12,
     strainRange: strainRange ?? 0.25,
     colours: colours ?? null,
+    fibreSamples: fibreSamples ?? null,
   };
 };
 
@@ -79,6 +84,7 @@ class HermiteSurface extends Deformable {
       options?.samples,
       options?.strainRange,
       options?.colours,
+      options?.fibreSamples,
     );
     const { elementCount, keyframes, samples } = opts;
     const keyframeCount = keyframes.length;
@@ -126,6 +132,17 @@ class HermiteSurface extends Deformable {
     const colourModeU = uniform(COLOUR_MODES.xi1, 'int');
     const strainRangeU = uniform(opts.strainRange, 'float');
 
+    // Parameter p of the element starting at elementBase, interpolated in
+    // time between the four current keyframes.
+    const timeInterpolated = (elementBase, p) => {
+      const value = vec3(0, 0, 0).toVar();
+      for (let q = 0; q < 4; q++) {
+        const index = keyIndexU[q].mul(int(parametersPerFrame)).add(elementBase).add(int(p));
+        value.addAssign(parameters.element(index).xyz.mul(keyWeightU[q]));
+      }
+      return value;
+    };
+
     const evaluateKernel = Fn(() => {
       const v = instanceIndex.toInt();
       // int() explicitly: a bare JS number is typed float in TSL, and float
@@ -145,12 +162,7 @@ class HermiteSurface extends Deformable {
       const ref2 = vec3(0, 0, 0).toVar();
       const elementBase = e.mul(int(BICUBIC_PARAMETER_COUNT));
       for (let p = 0; p < BICUBIC_PARAMETER_COUNT; p++) {
-        // Parameter p interpolated in time.
-        const value = vec3(0, 0, 0).toVar();
-        for (let q = 0; q < 4; q++) {
-          const index = keyIndexU[q].mul(int(parametersPerFrame)).add(elementBase).add(int(p));
-          value.addAssign(parameters.element(index).xyz.mul(keyWeightU[q]));
-        }
+        const value = timeInterpolated(elementBase, p);
         x.addAssign(value.mul(weight(0, p)));
         d1.addAssign(value.mul(weight(1, p)));
         d2.addAssign(value.mul(weight(2, p)));
@@ -228,6 +240,47 @@ class HermiteSurface extends Deformable {
     this.edges = createElementEdges(renderPosition, elementCount, samples);
     mesh.add(this.edges.lines);
 
+    // Fibre ribbons: d = a x,1 + b x,2 is the deformed fibre (see
+    // fibreSamples.js), with the parameters interpolated in time as above.
+    const fibre = opts.fibreSamples;
+    if (fibre) {
+      const ribbons = createRibbonMesh(
+        fibre.count,
+        fibre.data.filter((_, i) => i % 2 === 0),
+      );
+      mesh.add(ribbons.mesh);
+      const ribbonData = attributeArray(2 * fibre.count, 'int');
+      ribbonData.value.array.set(fibre.data);
+      const ribbonTable = attributeArray(fibre.table.length / 4, 'vec4');
+      ribbonTable.value.array.set(fibre.table);
+      const ribbonCoefficients = attributeArray(fibre.count, 'vec4');
+      ribbonCoefficients.value.array.set(fibre.coefficients);
+      this.ribbons = ribbons;
+      this.ribbonKernel = Fn(() => {
+        const r = instanceIndex.toInt();
+        const e = ribbonData.element(r.mul(int(2)));
+        const point = ribbonData.element(r.mul(int(2)).add(int(1)));
+        const weightBase = point.mul(int(WEIGHT_VEC4S)).toVar();
+        const weight = (set, p) =>
+          ribbonTable.element(weightBase.add(int((set * BICUBIC_PARAMETER_COUNT + p) >> 2)))[
+            'xyzw'[p & 3]
+          ];
+        const x = vec3(0, 0, 0).toVar();
+        const d1 = vec3(0, 0, 0).toVar();
+        const d2 = vec3(0, 0, 0).toVar();
+        const elementBase = e.mul(int(BICUBIC_PARAMETER_COUNT)).toVar();
+        for (let p = 0; p < BICUBIC_PARAMETER_COUNT; p++) {
+          const value = timeInterpolated(elementBase, p);
+          x.addAssign(value.mul(weight(0, p)));
+          d1.addAssign(value.mul(weight(1, p)));
+          d2.addAssign(value.mul(weight(2, p)));
+        }
+        const c = ribbonCoefficients.element(r).toVar();
+        const fibreNow = d1.mul(c.x).add(d2.mul(c.y)).toVar();
+        writeRibbon(ribbons, r, x, fibreNow, fibreNow.length(), d1.cross(d2), c.z);
+      })().compute(fibre.count);
+    }
+
     this.mesh = mesh;
     this.geometry = geometry;
     this.material = material;
@@ -276,6 +329,7 @@ class HermiteSurface extends Deformable {
     this.time = (this.time + this.dt) % this.options.period;
     this.updateTimeUniforms();
     this.renderer.getThreeJSRenderer().compute(this.evaluateKernel);
+    if (this.ribbons?.isVisible()) this.renderer.getThreeJSRenderer().compute(this.ribbonKernel);
   }
 
   // Current phase of the cycle, 0..1.
@@ -299,16 +353,26 @@ class HermiteSurface extends Deformable {
     this.edges.setVisible(enabled);
   }
 
+  // Shows short ribbons along the current fibre direction, coloured by fibre
+  // stretch (needs the fibreSamples option). Updated each step while shown.
+  setFibreRibbons(enabled) {
+    if (!this.ribbons) return;
+    this.ribbons.setVisible(enabled);
+    if (enabled) this.renderer.getThreeJSRenderer().compute(this.ribbonKernel);
+  }
+
   // Shows only the elements for which visible(elementIndex) is true.
   setElementVisibility(visible) {
     this.maskElements(visible);
     this.edges.setPatchVisibility(visible);
+    this.ribbons?.setPatchVisibility(visible);
   }
 
   dispose() {
     this.geometry.dispose();
     this.material.dispose();
     this.edges.dispose();
+    this.ribbons?.dispose();
   }
 }
 

@@ -14,7 +14,7 @@
 // (endo → epi) and s ∈ [0, 1] (apex → base).
 
 import { fitBicubicSurface } from './hermite.js';
-import { tetGradients, boundaryFaces, signedTetVolume } from './tetMesh.js';
+import { tetGradients, boundaryFacesWithTets, signedTetVolume } from './tetMesh.js';
 
 const LV_GEOMETRY = {
   focalLength: 50,
@@ -224,8 +224,8 @@ const buildLVHermiteKeyframes = ({
 // Returns {
 //   positions: Float64Array(3n), tets: Int32Array(4m), volumes, gradients
 //     (see tetGradients), fibres: Float64Array(3m), per tet,
-//   boundary: [{ face: [a, b, c], surface: 'endo' | 'epi' | 'base' }],
-//     outward oriented,
+//   boundary: [{ face: [a, b, c], surface: 'endo' | 'epi' | 'base', tet }],
+//     outward oriented, with the tet each face belongs to,
 //   cavityFaces: endocardial faces oriented out of the cavity (into the
 //     wall), for pressure loading and cavity volume,
 //   cavityOrigin: [x, y, z] on the (fixed) base plane,
@@ -307,12 +307,12 @@ const buildLVTetMesh = ({
     const local = n % layerNodes;
     return local === 0 ? 0 : 1 + Math.floor((local - 1) / nCirc);
   };
-  const boundary = boundaryFaces(positions, tets).map((face) => {
+  const boundary = boundaryFacesWithTets(positions, tets).map(({ face, tet }) => {
     let surface = 'base';
     if (face.every((n) => layerOf(n) === 0)) surface = 'endo';
     else if (face.every((n) => layerOf(n) === nWall)) surface = 'epi';
     else if (!face.every((n) => ringOf(n) === nLong)) surface = 'other';
-    return { face, surface };
+    return { face, surface, tet };
   });
   const cavityFaces = boundary
     .filter(({ surface }) => surface === 'endo')

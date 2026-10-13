@@ -5,6 +5,7 @@ import Zinc from 'zincjs';
 import { PhyZinc } from '../../phyZinc.js';
 import { HermiteSurface, HermiteSurfaceOptions } from '../../physics/fem/hermiteSurface.js';
 import { buildLVHermiteKeyframes } from '../../physics/fem/leftVentricle.js';
+import { bicubicFibreSamples } from '../../physics/fem/fibreSamples.js';
 import { setLVCamera } from './femHelpers.js';
 
 const N_CIRC = 8;
@@ -26,9 +27,10 @@ export async function startHermiteHeartScene(mount) {
   const colours = Array.from({ length: model.elementCount }, (_, e) =>
     e < endo.firstElement + endo.elementCount ? [0.85, 0.55, 0.5] : [0.75, 0.25, 0.3],
   );
+  const fibres = bicubicFibreSamples(model.elementCount, model.keyframes[0]);
   const surface = new HermiteSurface(
     renderer,
-    HermiteSurfaceOptions(model.elementCount, model.keyframes, 1.0, 16, 0.3, colours),
+    HermiteSurfaceOptions(model.elementCount, model.keyframes, 1.0, 16, 0.3, colours, fibres),
   );
   await surface.initialise();
   phyZinc.addDeformable(surface, 'lv-hermite');

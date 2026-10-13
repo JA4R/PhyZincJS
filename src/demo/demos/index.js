@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Alan Wu
 
 import { startRagdollScene } from './ragdoll.js';
-import { setWireframe, setElementEdges } from './femHelpers.js';
+import { setWireframe, setElementEdges, setFibreRibbons } from './femHelpers.js';
 import { startWindClothScene, setWindEnabled } from './windCloth.js';
 import { startClothCollisionScene } from './clothCollision.js';
 import { startClothTrampolineScene } from './clothTrampoline.js';
@@ -43,6 +43,7 @@ export const DEMOS = [
       { key: 'strain', label: 'Strain colours', defaultChecked: true, apply: setStrainColours },
       { key: 'cutaway', label: 'Cut-away', defaultChecked: true, apply: setCutaway },
       { key: 'wireframe', label: 'Wireframe', defaultChecked: false, apply: setWireframe },
+      { key: 'fibres', label: 'Fibre ribbons', defaultChecked: false, apply: setFibreRibbons },
       { key: 'edges', label: 'Element edges', defaultChecked: true, apply: setElementEdges },
     ],
   },
@@ -51,7 +52,10 @@ export const DEMOS = [
     label: 'FEM 2: Explicit FE heart',
     start: startTLEDHeartScene,
     hint: 'GPU explicit hyperelastic FE: prescribed fibre tension, colour = displacement',
-    toggles: [{ key: 'wireframe', label: 'Wireframe', defaultChecked: false, apply: setWireframe }],
+    toggles: [
+      { key: 'wireframe', label: 'Wireframe', defaultChecked: false, apply: setWireframe },
+      { key: 'fibres', label: 'Fibre ribbons', defaultChecked: false, apply: setFibreRibbons },
+    ],
   },
   {
     key: 'fem-electromechanics',
@@ -61,6 +65,7 @@ export const DEMOS = [
     toggles: [
       { key: 'tension', label: 'Show tension', defaultChecked: false, apply: setTensionColours },
       { key: 'wireframe', label: 'Wireframe', defaultChecked: false, apply: setWireframe },
+      { key: 'fibres', label: 'Fibre ribbons', defaultChecked: false, apply: setFibreRibbons },
     ],
   },
   {
@@ -71,6 +76,7 @@ export const DEMOS = [
     toggles: [
       { key: 'cutaway', label: 'Cut-away', defaultChecked: true, apply: hermiteCutaway(8) },
       { key: 'wireframe', label: 'Wireframe', defaultChecked: false, apply: setWireframe },
+      { key: 'fibres', label: 'Fibre ribbons', defaultChecked: false, apply: setFibreRibbons },
       { key: 'edges', label: 'Element edges', defaultChecked: true, apply: setElementEdges },
     ],
   },
@@ -82,6 +88,7 @@ export const DEMOS = [
     toggles: [
       { key: 'cutaway', label: 'Cut-away', defaultChecked: true, apply: hermiteCutaway(8) },
       { key: 'wireframe', label: 'Wireframe', defaultChecked: false, apply: setWireframe },
+      { key: 'fibres', label: 'Fibre ribbons', defaultChecked: false, apply: setFibreRibbons },
       { key: 'edges', label: 'Element edges', defaultChecked: true, apply: setElementEdges },
     ],
     selects: [

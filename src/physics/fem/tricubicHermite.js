@@ -742,6 +742,7 @@ const lumpedMasses = (mesh, density) => {
 
 export {
   LOCAL_DOFS,
+  inverseRows,
   HERMITE_MATERIAL,
   tricubicWeights,
   trilinearWeights,
