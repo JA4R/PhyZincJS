@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Alan Wu
 
 import { describe, expect, it } from 'vitest';
-import { RealTimeEffort, EFFORT_LEVELS } from './realTimeEffort.js';
+import { RealTimeEffort, EFFORT_LEVELS } from '../src/physics/fem/realTimeEffort.js';
 
 // Simulates a vsync-capped display: a frame takes max(refresh, GPU work),
 // with GPU work proportional to Newton steps × MINRES iterations.

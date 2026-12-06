@@ -2,7 +2,11 @@
 // Copyright (C) 2026 Alan Wu
 
 import { describe, expect, it } from 'vitest';
-import { HeartbeatClock, beatActivation, systoleDuration } from './leftVentricle.js';
+import {
+  HeartbeatClock,
+  beatActivation,
+  systoleDuration,
+} from '../src/physics/fem/leftVentricle.js';
 
 // Counts systole onsets over `ms`, stepping by dt.
 const countBeats = (clock, ms, dt = 8) => {

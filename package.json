@@ -9,7 +9,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "serve": "vite --port 7000 --host",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "vitest run --dir test"
   },
   "repository": {
     "type": "git",

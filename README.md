@@ -88,7 +88,7 @@ Requires Node 24 (Vite 8 does not run on older Node) and a WebGPU-capable browse
 npm install
 npm run serve                 # dev server on http://localhost:7000
 npx vite build                # production build into dist/
-npx vitest run src/physics/fem  # unit tests for the FEM CPU modules
+npm test                      # unit tests in test/ (FEM CPU modules)
 npm run format                # Prettier
 ```
 
@@ -103,12 +103,13 @@ src/
     rapier.js         Rapier loader
     deformable.js     Deformable base class (the interface PhyZinc steps)
     pbdCloth.js       GPU XPBD cloth (ClothPatch)
-    fem/              GPU finite element solvers, meshes, tests
+    fem/              GPU finite element solvers and meshes
   demo/
     main.tsx          React app: demo selection, controls, overlays
     Scene.tsx         Hosts one demo's PhyZinc instance
     ControlPanel.tsx  Config-driven control panel
     demos/            One module per demo, plus the registry (index.js)
+test/                 Vitest unit tests for the CPU modules
 docs/FEM_REPORT.md    Technical report on the FEM work
 public/               Models used by the demos (glTF body, Zinc metadata)
 ```
@@ -123,4 +124,4 @@ Source files carry an `SPDX-License-Identifier: GPL-3.0-or-later` header.
 
 ## AI-assisted development
 
-The physics modules, their demos and tests, and [docs/FEM_REPORT.md](docs/FEM_REPORT.md) were developed with the help of an AI coding assistant (Anthropic's Claude, through Claude Code), working under the author's direction. The GPU solvers were checked against double-precision CPU reference implementations, and the CPU modules have unit tests (`npx vitest run src/physics/fem`).
+The physics modules, their demos and tests, and [docs/FEM_REPORT.md](docs/FEM_REPORT.md) were developed with the help of an AI coding assistant (Anthropic's Claude, through Claude Code), working under the author's direction. The GPU solvers were checked against double-precision CPU reference implementations, and the CPU modules have unit tests (`npm test`).

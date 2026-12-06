@@ -9,7 +9,7 @@ import {
   buildLVTricubicMesh,
   lumpedMasses,
   tricubicWeights,
-} from './tricubicHermite.js';
+} from '../src/physics/fem/tricubicHermite.js';
 
 describe('tricubic Hermite LV mesh', () => {
   const mesh = buildLVTricubicMesh();

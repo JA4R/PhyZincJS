@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Alan Wu
 
 import { describe, expect, it } from 'vitest';
-import { bicubicWeights, evaluateBicubic, hermiteBasis } from './hermite.js';
-import { boundaryFaces, diffusionOperator, tetGradients } from './tetMesh.js';
+import { bicubicWeights, evaluateBicubic, hermiteBasis } from '../src/physics/fem/hermite.js';
+import { boundaryFaces, diffusionOperator, tetGradients } from '../src/physics/fem/tetMesh.js';
 import {
   buildLVHermiteKeyframes,
   buildLVTetMesh,
@@ -11,7 +11,7 @@ import {
   cavityVolume,
   lvPoint,
   prolateToCartesian,
-} from './leftVentricle.js';
+} from '../src/physics/fem/leftVentricle.js';
 
 describe('cubic Hermite basis', () => {
   it('interpolates values and slopes at the element ends', () => {

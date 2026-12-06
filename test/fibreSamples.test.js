@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Alan Wu
 
 import { describe, expect, it } from 'vitest';
-import { bicubicFibreSamples, hermiteVolumeFibreSamples } from './fibreSamples.js';
-import { LOCAL_DOFS, buildLVTricubicMesh } from './tricubicHermite.js';
-import { BICUBIC_PARAMETER_COUNT } from './hermite.js';
-import { buildLVHermiteKeyframes, buildLVTetMesh } from './leftVentricle.js';
-import { pairBoundaryTriangles } from './tetMesh.js';
+import { bicubicFibreSamples, hermiteVolumeFibreSamples } from '../src/physics/fem/fibreSamples.js';
+import { LOCAL_DOFS, buildLVTricubicMesh } from '../src/physics/fem/tricubicHermite.js';
+import { BICUBIC_PARAMETER_COUNT } from '../src/physics/fem/hermite.js';
+import { buildLVHermiteKeyframes, buildLVTetMesh } from '../src/physics/fem/leftVentricle.js';
+import { pairBoundaryTriangles } from '../src/physics/fem/tetMesh.js';
 
 describe('fibre ribbon samples', () => {
   it('tricubic: Σ c_j ∂X/∂ξ_j reproduces f0 at the reference (stretch 1)', () => {
